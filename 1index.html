@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding-inline:16px}*{box-sizing:border-box}[hidden]{display:none!important}</style>
+<title>Concert hall sound</title>
+<meta name="claude:search" content="An audio effect app that makes a song sound like it is playing in an empty hall or at a concert. Choose an audio file, adjust hall size, echo and bass, listen, and save an MP3. Also a reverb or car-audio style hall effect maker.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@600&display=swap">
+<style>
+/* one column: pick song, listen, shape the hall, save */
+:root{--bg:#f4f5f8;--card:#fff;--fg:#171b2b;--mut:#5a6075;--line:#d9dce6;--acc:#4338ca;--on:#fff;--glass:rgba(255,255,255,.5);--rim:rgba(255,255,255,.75);--shine:rgba(255,255,255,.9)}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 Inter,system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:32rem;margin:0 auto;padding-block:28px;display:flex;flex-direction:column;gap:16px}
+h1{font:600 1.9rem "Space Grotesk",system-ui,sans-serif;margin:0}
+p{margin:0;color:var(--mut)}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+button,.btn{font:500 1rem Inter,system-ui,sans-serif;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:11px 14px;background:var(--card);color:var(--fg);text-align:center;text-decoration:none}
+.main,button[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1;min-width:0}
+input[type=search]{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);flex:3 1 12rem}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=file]{max-width:100%;font:inherit}
+#yt,#go{flex:1 0 auto}
+#hits{display:flex;flex-direction:column;gap:8px}#hits button{text-align:left;border-radius:14px;overflow-wrap:anywhere}
+#presets>*{padding-inline:4px}
+audio{width:100%}
+label span{display:flex;justify-content:space-between}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* liquid glass */
+body{min-height:100vh;background:radial-gradient(60% 40% at 0% 0%,rgba(99,102,241,.45),transparent),radial-gradient(60% 40% at 100% 35%,rgba(236,72,153,.32),transparent),radial-gradient(70% 45% at 20% 100%,rgba(20,184,166,.38),transparent),var(--bg);background-attachment:fixed}
+section,button,.btn,input[type=search]{background:var(--glass);border:1px solid var(--rim);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);box-shadow:inset 0 1px 1px var(--shine),0 6px 20px rgba(10,10,40,.12)}
+section{border-radius:28px}button,.btn,input[type=search]{border-radius:999px}
+.main,button[aria-pressed=true]{background:var(--acc);border-color:var(--shine)}
+button:active,.btn:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){button:active,.btn:active{transform:none}}
+/* dark glass + cinematic start */
+:root{--bg:#05070c;--card:#0d1119;--fg:#eef4ff;--mut:#8f9bb3;--line:#232b3b;--acc:#7dd3fc;--on:#04121c;--glass:rgba(255,255,255,.045);--rim:rgba(190,220,255,.13);--shine:rgba(255,255,255,.14);color-scheme:dark}
+body{background:radial-gradient(60% 35% at 50% 0%,rgba(56,189,248,.16),transparent),radial-gradient(50% 35% at 100% 100%,rgba(99,102,241,.14),transparent),var(--bg);background-attachment:fixed}
+h1{letter-spacing:.02em}
+section,button,.btn,input[type=search]{box-shadow:inset 0 1px 0 var(--shine),0 10px 30px rgba(0,0,0,.45)}
+#intro{position:fixed;inset:0;z-index:20;background:#03050a;display:grid;place-items:center;cursor:pointer;animation:gone .8s ease 3s forwards}
+#intro.skip{animation-delay:0s;animation-duration:.3s}
+.hud{display:flex;flex-direction:column;align-items:center;gap:14px;padding:34px 18px;width:min(88vw,360px);background:linear-gradient(var(--acc),var(--acc)) left top/28px 1px,linear-gradient(var(--acc),var(--acc)) left top/1px 28px,linear-gradient(var(--acc),var(--acc)) right bottom/28px 1px,linear-gradient(var(--acc),var(--acc)) right bottom/1px 28px;background-repeat:no-repeat}
+.eq{display:flex;align-items:center;gap:3px;height:92px}
+.eq i{width:4px;height:var(--h);border-radius:4px;background:var(--acc);box-shadow:0 0 12px var(--acc);transform:scaleY(.03);animation:rise 1.1s cubic-bezier(.2,1.4,.4,1) var(--d) forwards}
+.hud b{font:600 1.7rem "Space Grotesk",system-ui,sans-serif;color:#fff;text-shadow:0 0 18px rgba(125,211,252,.8);white-space:nowrap;animation:focus 1.4s ease .6s both}
+.hud small{color:var(--mut);letter-spacing:.2em;font-size:12px;animation:focus 1s ease 1.1s both}
+.hud em{width:100%;height:1px;background:var(--acc);box-shadow:0 0 10px var(--acc);animation:load 2.8s cubic-bezier(.6,0,.3,1) both}
+@keyframes rise{to{transform:scaleY(1)}}
+@keyframes focus{from{opacity:0;letter-spacing:.5em;filter:blur(10px)}}
+@keyframes load{from{transform:scaleX(0)}}
+@keyframes gone{to{opacity:0;transform:scale(1.12);filter:blur(12px);visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#intro{display:none}}
+/* iOS-style rubber-band pull */
+button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:translate .55s cubic-bezier(.25,2.2,.4,1),scale .55s cubic-bezier(.25,2.2,.4,1),filter .2s}
+#hits button{touch-action:pan-y}
+button.pull{transition:filter .2s;filter:brightness(1.25);position:relative;z-index:2}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+/* liquid glass sliders */
+input[type=range]{-webkit-appearance:none;appearance:none;background:none;height:36px;margin:0;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:99px;border:1px solid var(--rim);background:linear-gradient(90deg,rgba(125,211,252,.75),rgba(129,140,248,.75)) 0/var(--p) 100% no-repeat,rgba(255,255,255,.07);box-shadow:inset 0 1px 3px rgba(0,0,0,.5),0 0 14px rgba(125,211,252,.18)}
+input[type=range]::-moz-range-track{height:12px;border-radius:99px;border:1px solid var(--rim);background:rgba(255,255,255,.07)}
+input[type=range]::-moz-range-progress{height:12px;border-radius:99px;background:var(--acc)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:42px;height:28px;margin-top:-9px;border-radius:99px;border:1px solid rgba(255,255,255,.55);background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,.08) 50%,rgba(255,255,255,.3));-webkit-backdrop-filter:blur(3px) saturate(180%);backdrop-filter:blur(3px) saturate(180%);box-shadow:inset 0 1px 2px rgba(255,255,255,.8),0 4px 12px rgba(0,0,0,.45);transition:transform .45s cubic-bezier(.25,2.2,.4,1)}
+input[type=range]::-moz-range-thumb{width:40px;height:26px;border-radius:99px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.3)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.3)}
+</style>
+<div id="intro" aria-hidden="true"><div class="hud"><div class="eq"><i style="--h:14px;--d:542ms"></i><i style="--h:26px;--d:508ms"></i><i style="--h:38px;--d:472ms"></i><i style="--h:44px;--d:438ms"></i><i style="--h:41px;--d:402ms"></i><i style="--h:27px;--d:368ms"></i><i style="--h:20px;--d:332ms"></i><i style="--h:41px;--d:298ms"></i><i style="--h:57px;--d:262ms"></i><i style="--h:61px;--d:228ms"></i><i style="--h:51px;--d:192ms"></i><i style="--h:26px;--d:158ms"></i><i style="--h:32px;--d:122ms"></i><i style="--h:61px;--d:88ms"></i><i style="--h:78px;--d:52ms"></i><i style="--h:77px;--d:18ms"></i><i style="--h:54px;--d:18ms"></i><i style="--h:18px;--d:52ms"></i><i style="--h:42px;--d:88ms"></i><i style="--h:64px;--d:122ms"></i><i style="--h:69px;--d:158ms"></i><i style="--h:58px;--d:192ms"></i><i style="--h:36px;--d:228ms"></i><i style="--h:17px;--d:262ms"></i><i style="--h:39px;--d:298ms"></i><i style="--h:50px;--d:332ms"></i><i style="--h:50px;--d:368ms"></i><i style="--h:39px;--d:402ms"></i><i style="--h:23px;--d:438ms"></i><i style="--h:20px;--d:472ms"></i><i style="--h:30px;--d:508ms"></i><i style="--h:34px;--d:542ms"></i></div><b>HALL SOUND</b><small>Tuning the hall</small><em></em></div></div>
+<main>
+<header><h1>Concert hall sound</h1><p>Make any song sound like it's playing in a big hall.</p></header>
+<section>
+<label for="file"><b>Choose a song from your device</b></label>
+<input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac">
+</section>
+<section id="net">
+<form id="find" class="row"><input type="search" id="nq" placeholder="Search online songs" aria-label="Search online songs" required><button id="go">Find</button></form>
+<p>Online songs come from Audius and Jamendo, mostly independent artists. They play with the effect but can't be saved.</p>
+<div id="hits"></div>
+</section>
+<section>
+<audio id="player" controls crossorigin="anonymous"></audio>
+<p id="status" role="status">No song chosen yet.</p>
+<div class="row" id="presets"><button data-p="0.5,18,4,3,8">Studio</button><button data-p="1.2,30,6,3,18">Club</button><button data-p="2.4,42,5,4,35" aria-pressed="true">Hall</button><button data-p="3.8,48,5,4,55">Dome</button></div>
+<label><span>Hall size <output></output></span><input type="range" id="size" min="0.5" max="4.5" step="0.1" value="2.4"></label>
+<label><span>Echo <output></output></span><input type="range" id="echo" min="0" max="80" value="42"></label>
+<label><span>Bass <output></output></span><input type="range" id="bass" min="0" max="12" value="5"></label>
+<label><span>Clarity <output></output></span><input type="range" id="clarity" min="0" max="8" value="4"></label>
+<button id="ab" aria-pressed="true">Effect on</button>
+<button class="main" id="save" disabled>Save as MP3</button>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),player=$("player"),say=t=>$("status").textContent=t;
+let ctx,live,file,url,on=true,timer,downloads=null,pre=35;
+const vals=()=>({size:+$("size").value,echo:$("echo").value/100,bass:+$("bass").value,clarity:+$("clarity").value,pre});
+
+function impulse(c,sec){
+  const n=Math.floor(c.sampleRate*sec),b=c.createBuffer(2,n,c.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let last=0,seed=ch+7;
+    for(let i=0;i<n;i++){seed=(seed*16807)%2147483647;last+=0.45*((seed/1073741823.5-1)-last);d[i]=last*Math.pow(1-i/n,3)}
+    [11,19,29,41].forEach((ms,k)=>{const i=Math.floor(c.sampleRate*(ms+ch*3)/1000);if(i<n)d[i]+=(k%2?-1:1)*(2.4-k*0.4)})}
+  return b;
+}
+function build(c,src){
+  const bass=c.createBiquadFilter(),dry=c.createGain(),delay=c.createDelay(),verb=c.createConvolver(),wet=c.createGain(),out=c.createGain(),limit=c.createDynamicsCompressor(),air=c.createBiquadFilter();
+  air.type="highshelf";air.frequency.value=4500;
+  bass.type="lowshelf";bass.frequency.value=120;
+  out.gain.value=0.8;
+  limit.threshold.value=-6;limit.ratio.value=12;limit.attack.value=0.003;
+  src.connect(bass);bass.connect(air);air.connect(dry);air.connect(delay);delay.connect(verb);verb.connect(wet);
+  dry.connect(out);wet.connect(out);out.connect(limit);limit.connect(c.destination);
+  let size=0;
+  return {set(v,active){
+    bass.gain.value=active?v.bass:0;
+    air.gain.value=active?v.clarity:0;delay.delayTime.value=v.pre/1000;
+    wet.gain.value=active?v.echo*1.6:0;
+    dry.gain.value=active?1-v.echo*0.4:1;
+    if(v.size!==size){size=v.size;verb.buffer=impulse(c,size)}
+  }};
+}
+const fill=r=>r.style.setProperty("--p",(r.value-r.min)/(r.max-r.min)*100+"%");
+function update(){
+  const v=vals(),o=document.querySelectorAll("output");
+  o[0].value=v.size.toFixed(1)+" s";o[1].value=Math.round(v.echo*100)+"%";o[2].value="+"+v.bass+" dB";o[3].value="+"+v.clarity+" dB";
+  document.querySelectorAll("input[type=range]").forEach(fill);
+  live?.set(v,on);
+}
+function start(){
+  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();live=build(ctx,ctx.createMediaElementSource(player));update()}
+  ctx.resume();
+}
+$("file").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  file=f;start();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);player.src=url;
+  $("save").disabled=!downloads;say("Ready: "+f.name+". Press play.");
+};
+player.onplay=start;
+player.onerror=()=>say(file?"This file can't be played here. Try an MP3 or M4A file.":"This online song isn't available. Pick another result.");
+["size","echo","bass","clarity"].forEach(id=>$(id).oninput=()=>{fill($(id));document.querySelectorAll("[data-p]").forEach(b=>b.setAttribute("aria-pressed","false"));clearTimeout(timer);timer=setTimeout(update,80)});
+$("presets").onclick=e=>{
+  const p=e.target.dataset.p;if(!p)return;
+  [$("size").value,$("echo").value,$("bass").value,$("clarity").value,pre]=p.split(",").map(Number);
+  document.querySelectorAll("[data-p]").forEach(b=>b.setAttribute("aria-pressed",b===e.target));update();
+};
+$("ab").onclick=()=>{on=!on;$("ab").setAttribute("aria-pressed",on);$("ab").textContent=on?"Effect on":"Effect off (original)";update()};
+
+async function render(buf,v){
+  const rate=44100,c=new OfflineAudioContext(2,Math.ceil((buf.duration+v.size)*rate),rate),s=c.createBufferSource();
+  s.buffer=buf;build(c,s).set(v,true);s.start();return c.startRendering();
+}
+async function mp3(buf){
+  const enc=new lamejs.Mp3Encoder(2,44100,192),parts=[],ch=[buf.getChannelData(0),buf.getChannelData(1)];
+  let peak=1;for(const d of ch)for(let i=0;i<d.length;i++)peak=Math.max(peak,Math.abs(d[i]));
+  const k=32000/peak;
+  for(let i=0,n=0;i<buf.length;i+=1152,n++){
+    const [l,r]=ch.map(d=>{const a=d.subarray(i,i+1152),o=new Int16Array(a.length);for(let j=0;j<a.length;j++)o[j]=a[j]*k;return o});
+    const x=enc.encodeBuffer(l,r);if(x.length)parts.push(x);
+    if(n%200===0){say("Making your MP3… "+Math.round(i/buf.length*100)+"%");await new Promise(z=>setTimeout(z))}
+  }
+  parts.push(enc.flush());return new Blob(parts,{type:"audio/mpeg"});
+}
+$("save").onclick=async()=>{
+  $("save").disabled=true;
+  try{
+    start();say("Adding the hall effect…");
+    const buf=await ctx.decodeAudioData(await file.arrayBuffer());
+    const blob=await mp3(await render(buf,vals()));
+    await downloads.save({filename:file.name.replace(/\.[^.]+$/,"")+" hall.mp3",data:blob});
+    say("Saved.");
+  }catch(e){say(e?.code==="declined"?"Not saved.":"Couldn't save. Try a shorter MP3 file, or open this page in a computer browser.")}
+  $("save").disabled=false;
+};
+const API="https://api.audius.co/v1/tracks/";
+async function get(url){const res=await fetch(url);if(!res.ok)throw new Error("search");return res.json()}
+async function audius(q){
+  const j=await get(API+"search?app_name=HallSound&query="+q);
+  return (j.data||[]).filter(t=>t.is_streamable!==false&&!t.is_stream_gated&&t.access?.stream!==false).slice(0,6).map(t=>({name:t.title+" · "+(t.user?.name||"Unknown artist"),src:API+encodeURIComponent(t.id)+"/stream?app_name=HallSound",from:"Audius"}));
+}
+async function jamendo(q){
+  const j=await get("https://api.jamendo.com/v3.0/tracks/?client_id=93e0bf19&format=json&limit=6&search="+q);
+  if(j.headers?.status!=="success")throw new Error("search");
+  return j.results.filter(t=>t.audio?.startsWith("https://")).map(t=>({name:t.name+" · "+t.artist_name,src:t.audio,from:"Jamendo"}));
+}
+$("find").onsubmit=async e=>{
+  e.preventDefault();const box=$("hits"),q=encodeURIComponent($("nq").value);box.textContent="Searching…";
+  const found=await Promise.allSettled([jamendo(q),audius(q)]);
+  const list=found.flatMap(f=>f.value||[]),failed=["Jamendo","Audius"].filter((n,i)=>found[i].status==="rejected");
+  box.textContent=failed.length?"Couldn't search "+failed.join(" or ")+".":list.length?"":"No songs found. Try another name.";
+  for(const t of list){
+    const b=document.createElement("button");b.type="button";b.textContent="▶ "+t.name+" ("+t.from+")";
+    b.onclick=()=>{
+      start();file=null;$("save").disabled=true;player.src=t.src;
+      say("Playing online: "+t.name);player.play().catch(()=>say("Couldn't play that song. Try another one."));
+    };
+    box.append(b);
+  }
+};
+$("intro").onclick=()=>$("intro").classList.add("skip");
+update();
+(async()=>{downloads=window.Android?{save:({filename,data})=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>Android.save(filename,f.result.split(",")[1])?ok():no(new Error("save"));f.onerror=no;f.readAsDataURL(data)})}:window.claude?await window.claude.use("downloads"):{save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;a.click()}};if(!downloads)$("save").hidden=true;else $("save").disabled=!file})();
+let grab=null,pulled=null;
+const calm=matchMedia("(prefers-reduced-motion: reduce)");
+addEventListener("pointerdown",e=>{
+  const b=e.target.closest("button");pulled=null;
+  if(!b||b.disabled||calm.matches||e.button)return;
+  grab={b,id:e.pointerId,x:e.clientX,y:e.clientY};b.setPointerCapture(e.pointerId);b.classList.add("pull");
+});
+addEventListener("pointermove",e=>{
+  if(!grab||e.pointerId!==grab.id)return;
+  const dx=e.clientX-grab.x,dy=e.clientY-grab.y,d=Math.hypot(dx,dy);
+  if(d>14)pulled=grab.b;
+  const k=d?34*(1-Math.exp(-d/90))/d:0,x=dx*k,y=dy*k;
+  grab.b.style.translate=x+"px "+y+"px";
+  grab.b.style.scale=(1+Math.abs(x)/220-Math.abs(y)/500)+" "+(1+Math.abs(y)/130-Math.abs(x)/500);
+});
+function letGo(e){
+  if(!grab||e.pointerId!==grab.id)return;
+  grab.b.classList.remove("pull");grab.b.style.translate=grab.b.style.scale="";grab=null;
+}
+addEventListener("pointerup",letGo);addEventListener("pointercancel",letGo);
+addEventListener("click",e=>{if(pulled&&e.detail&&pulled.contains(e.target)){e.preventDefault();e.stopPropagation()}pulled=null},true);
+</script>
